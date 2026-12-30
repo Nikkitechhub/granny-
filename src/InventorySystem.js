@@ -1,91 +1,82 @@
-
 export class InventorySystem {
-  constructor(maxSlots = 5) {
-    this.maxSlots = maxSlots;
-    this.items = [];
-    this.listeners = new Set();
-  }
-
-  addItem(item) {
-    if (!item || !item.id) return false;
-
-    if (this.items.some(existing => existing.id === item.id)) {
-      return false;
+    constructor(maxSlots = 4) {
+        this.maxSlots = maxSlots;
+        this.items = [];
+        this.listeners = new Set();
     }
 
-    if (this.items.length >= this.maxSlots) {
-      return false;
+    addItem(item) {
+        if (!item?.id) return false;
+
+        const existing = this.items.find(x => x.id === item.id);
+
+        if (existing) {
+            existing.quantity = (existing.quantity || 1) + (item.quantity || 1);
+        } else {
+            if (this.items.length >= this.maxSlots) return false;
+
+            this.items.push({
+                id: item.id,
+                name: item.name ?? item.id,
+                type: item.type ?? "item",
+                description: item.description ?? "",
+                quantity: item.quantity ?? 1
+            });
+        }
+
+        this.notify();
+        return true;
     }
 
-    this.items.push({
-      id: item.id,
-      name: item.name || item.id,
-      type: item.type || "item",
-      description: item.description || "",
-      quantity: Math.max(1, item.quantity || 1)
-    });
+    removeItem(id) {
+        const index = this.items.findIndex(item => item.id === id);
+        if (index === -1) return false;
 
-    this.notify();
-    return true;
-  }
+        this.items.splice(index, 1);
+        this.notify();
+        return true;
+    }
 
-  removeItem(id) {
-    const index = this.items.findIndex(item => item.id === id);
+    hasItem(id) {
+        return this.items.some(item => item.id === id);
+    }
 
-    if (index === -1) return false;
+    getItem(id) {
+        return this.items.find(item => item.id === id) ?? null;
+    }
 
-    this.items.splice(index, 1);
-    this.notify();
+    getItems() {
+        return [...this.items];
+    }
 
-    return true;
-  }
+    clear() {
+        this.items = [];
+        this.notify();
+    }
 
-  hasItem(id) {
-    return this.items.some(item => item.id === id);
-  }
+    subscribe(callback) {
+        this.listeners.add(callback);
+        callback(this.getItems());
 
-  getItem(id) {
-    return this.items.find(item => item.id === id) || null;
-  }
+        return () => this.listeners.delete(callback);
+    }
 
-  getItems() {
-    return this.items.map(item => ({ ...item }));
-  }
+    notify() {
+        const items = this.getItems();
+        this.listeners.forEach(callback => callback(items));
+    }
 
-  clear() {
-    this.items = [];
-    this.notify();
-  }
+    save() {
+        return JSON.stringify(this.items);
+    }
 
-  subscribe(callback) {
-    this.listeners.add(callback);
-    callback(this.getItems());
-
-    return () => this.listeners.delete(callback);
-  }
-
-  notify() {
-    const snapshot = this.getItems();
-
-    this.listeners.forEach(callback => callback(snapshot));
-  }
-
-  save() {
-    return this.getItems();
-  }
-
-  load(items = []) {
-    this.items = items
-      .filter(item => item && item.id)
-      .slice(0, this.maxSlots)
-      .map(item => ({
-        id: item.id,
-        name: item.name || item.id,
-        type: item.type || "item",
-        description: item.description || "",
-        quantity: Math.max(1, item.quantity || 1)
-      }));
-
-    this.notify();
-  }
+    load(data) {
+        try {
+            const items = typeof data === "string" ? JSON.parse(data) : data;
+            this.items = Array.isArray(items) ? items.slice(0, this.maxSlots) : [];
+            this.notify();
+        } catch {
+            this.clear();
+        }
+    }
 }
