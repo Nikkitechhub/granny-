@@ -1,240 +1,158 @@
-
 import * as THREE from "three";
 
 export class PlayerController {
-  constructor(camera, container, collidableObjects = []) {
-    this.camera = camera;
-    this.container = container;
-    this.collidableObjects = collidableObjects;
+    constructor(camera, container, collidableObjects = []) {
+        this.camera = camera;
+        this.container = container;
+        this.collidableObjects = collidableObjects;
 
-    this.position = new THREE.Vector3(0, 1.7, 9);
-    this.velocity = new THREE.Vector3();
+        this.position = camera.position;
+        this.speed = 4;
+        this.sprintSpeed = 6;
+        this.mouseSensitivity = 0.002;
 
-    this.yaw = 0;
-    this.pitch = 0;
+        this.yaw = 0;
+        this.pitch = 0;
+        this.keys = {};
+        this.isLocked = false;
+        this.mobileControlEnabled = false;
+        this.interactables = [];
 
-    this.moveSpeed = 4;
-    this.sprintSpeed = 6;
-    this.mouseSensitivity = 0.002;
+        this.onMouseMove = event => {
+            if (!this.isLocked) return;
 
-    this.keys = {};
-    this.isLocked = false;
+            this.yaw -= event.movementX * this.mouseSensitivity;
+            this.pitch -= event.movementY * this.mouseSensitivity;
 
-    this.raycaster = new THREE.Raycaster();
-    this.raycaster.far = 3.5;
+            this.pitch = THREE.MathUtils.clamp(
+                this.pitch, -1.4, 1.4
+            );
 
-    this.center = new THREE.Vector2(0, 0);
-    this.interactables = [];
-    this.currentTarget = null;
+            this.updateCameraRotation();
+        };
 
-    this.setupEvents();
-    this.updateCamera();
-  }
+        this.onLockChange = () => {
+            this.isLocked =
+                document.pointerLockElement === this.container;
+        };
 
-  setupEvents() {
-    this.onKeyDown = (event) => {
-      this.keys[event.code] = true;
-    };
-
-    this.onKeyUp = (event) => {
-      this.keys[event.code] = false;
-    };
-
-    this.onMouseMove = (event) => {
-      if (!this.isLocked) return;
-
-      this.yaw -= event.movementX * this.mouseSensitivity;
-      this.pitch -= event.movementY * this.mouseSensitivity;
-
-      this.pitch = THREE.MathUtils.clamp(
-        this.pitch,
-        -Math.PI / 2 + 0.05,
-        Math.PI / 2 - 0.05
-      );
-
-      this.updateCamera();
-    };
-
-    this.onPointerLockChange = () => {
-      this.isLocked =
-        document.pointerLockElement === this.container;
-    };
-
-    window.addEventListener("keydown", this.onKeyDown);
-    window.addEventListener("keyup", this.onKeyUp);
-    document.addEventListener("mousemove", this.onMouseMove);
-    document.addEventListener(
-      "pointerlockchange",
-      this.onPointerLockChange
-    );
-  }
-
-  updateCamera() {
-    this.camera.position.copy(this.position);
-    this.camera.rotation.order = "YXZ";
-    this.camera.rotation.y = this.yaw;
-    this.camera.rotation.x = this.pitch;
-  }
-
-  lockPointer() {
-    if (!this.container) return;
-
-    try {
-      const result = this.container.requestPointerLock?.();
-      result?.catch?.(() => {});
-    } catch (error) {
-      console.warn("Pointer lock unavailable:", error);
+        document.addEventListener("mousemove", this.onMouseMove);
+        document.addEventListener("pointerlockchange", this.onLockChange);
     }
-  }
 
-  unlockPointer() {
-    if (document.pointerLockElement) {
-      document.exitPointerLock();
+    updateCameraRotation() {
+        this.camera.rotation.order = "YXZ";
+        this.camera.rotation.y = this.yaw;
+        this.camera.rotation.x = this.pitch;
     }
-  }
 
-  registerInteractable(object, data) {
-    object.userData.interactionData = data;
-
-    if (!this.interactables.includes(object)) {
-      this.interactables.push(object);
+    lockPointer() {
+        this.container.requestPointerLock?.();
     }
-  }
 
-  unregisterInteractable(object) {
-    this.interactables = this.interactables.filter(
-      item => item !== object
-    );
-  }
+    unlockPointer() {
+        document.exitPointerLock?.();
+    }
 
-  getTarget() {
-    this.raycaster.setFromCamera(this.center, this.camera);
+    registerInteractable(object) {
+        this.interactables.push(object);
+    }
 
-    const objects = [
-      ...this.collidableObjects,
-      ...this.interactables
-    ];
+    unregisterInteractable(object) {
+        this.interactables = this.interactables.filter(item => item !== object);
+    }
 
-    const hits = this.raycaster.intersectObjects(objects, true);
+    getTarget(distance = 3.5) {
+        const raycaster = new THREE.Raycaster();
+        raycaster.far = distance;
+        raycaster.setFromCamera(new THREE.Vector2(0, 0), this.camera);
 
-    for (const hit of hits) {
-      let object = hit.object;
+        const hits = raycaster.intersectObjects(
+            [...this.collidableObjects, ...this.interactables],
+            true
+        );
 
-      while (object) {
-        const data = object.userData?.interactionData;
+        if (!hits.length) return null;
 
-        if (data) {
-          return {
-            object,
-            data,
-            distance: hit.distance
-          };
+        let object = hits[0].object;
+
+        while (object) {
+            if (object.userData.interactionData) {
+                return {
+                    object,
+                    data: object.userData.interactionData,
+                    distance: hits[0].distance
+                };
+            }
+            object = object.parent;
         }
 
-        object = object.parent;
-      }
-
-      // First solid object blocks anything behind it.
-      return null;
+        return null;
     }
 
-    return null;
-  }
-
-  updatePicking() {
-    this.currentTarget = this.getTarget();
-    return this.currentTarget;
-  }
-
-  interact() {
-    const target = this.updatePicking();
-
-    if (!target) return false;
-
-    if (typeof target.data.action === "function") {
-      target.data.action();
-      return true;
+    interact() {
+        const target = this.getTarget();
+        if (target?.data?.action) target.data.action();
+        return target;
     }
 
-    return false;
-  }
+    canMoveTo(x, z, radius = 0.4) {
+        const box = new THREE.Box3(
+            new THREE.Vector3(x - radius, 0, z - radius),
+            new THREE.Vector3(x + radius, 2, z + radius)
+        );
 
-  canMoveTo(nextPosition) {
-    const playerBox = new THREE.Box3().setFromCenterAndSize(
-      nextPosition,
-      new THREE.Vector3(0.6, 1.7, 0.6)
-    );
+        for (const object of this.collidableObjects) {
+            if (box.intersectsBox(new THREE.Box3().setFromObject(object))) {
+                return false;
+            }
+        }
 
-    for (const object of this.collidableObjects) {
-      const objectBox = new THREE.Box3().setFromObject(object);
-
-      if (playerBox.intersectsBox(objectBox)) {
-        return false;
-      }
+        return x > -11.4 && x < 11.4 && z > -11.4 && z < 11.4;
     }
 
-    return true;
-  }
+    update(delta) {
+        if (!this.isLocked && !this.mobileControlEnabled) return;
 
-  update(delta) {
-    if (!this.isLocked) return;
+        const forward = new THREE.Vector3(
+            -Math.sin(this.yaw), 0, -Math.cos(this.yaw)
+        );
 
-    const forward = new THREE.Vector3(
-      -Math.sin(this.yaw),
-      0,
-      -Math.cos(this.yaw)
-    );
+        const right = new THREE.Vector3(
+            Math.cos(this.yaw), 0, -Math.sin(this.yaw)
+        );
 
-    const right = new THREE.Vector3(
-      Math.cos(this.yaw),
-      0,
-      -Math.sin(this.yaw)
-    );
+        const movement = new THREE.Vector3();
 
-    const direction = new THREE.Vector3();
+        if (this.keys.KeyW) movement.add(forward);
+        if (this.keys.KeyS) movement.sub(forward);
+        if (this.keys.KeyD) movement.add(right);
+        if (this.keys.KeyA) movement.sub(right);
 
-    if (this.keys["KeyW"]) direction.add(forward);
-    if (this.keys["KeyS"]) direction.sub(forward);
-    if (this.keys["KeyD"]) direction.add(right);
-    if (this.keys["KeyA"]) direction.sub(right);
+        if (movement.lengthSq() === 0) return;
 
-    if (direction.lengthSq() > 0) {
-      direction.normalize();
+        movement.normalize();
 
-      const speed = this.keys["ShiftLeft"]
-        ? this.sprintSpeed
-        : this.moveSpeed;
+        const speed = this.keys.ShiftLeft
+            ? this.sprintSpeed
+            : this.speed;
 
-      const movement = direction.multiplyScalar(speed * delta);
+        movement.multiplyScalar(speed * delta);
 
-      const nextPosition = this.position.clone();
-      nextPosition.x += movement.x;
+        const nextX = this.position.x + movement.x;
+        const nextZ = this.position.z + movement.z;
 
-      if (this.canMoveTo(nextPosition)) {
-        this.position.x = nextPosition.x;
-      }
+        if (this.canMoveTo(nextX, this.position.z)) {
+            this.position.x = nextX;
+        }
 
-      nextPosition.copy(this.position);
-      nextPosition.z += movement.z;
-
-      if (this.canMoveTo(nextPosition)) {
-        this.position.z = nextPosition.z;
-      }
+        if (this.canMoveTo(this.position.x, nextZ)) {
+            this.position.z = nextZ;
+        }
     }
 
-    this.updateCamera();
-    this.updatePicking();
-  }
-
-  destroy() {
-    window.removeEventListener("keydown", this.onKeyDown);
-    window.removeEventListener("keyup", this.onKeyUp);
-    document.removeEventListener("mousemove", this.onMouseMove);
-    document.removeEventListener(
-      "pointerlockchange",
-      this.onPointerLockChange
-    );
-
-    this.unlockPointer();
-  }
+    destroy() {
+        document.removeEventListener("mousemove", this.onMouseMove);
+        document.removeEventListener("pointerlockchange", this.onLockChange);
+    }
 }
