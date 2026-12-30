@@ -1,230 +1,93 @@
-
 export class GameUI {
-  constructor() {
-    this.health = 100;
-    this.stamina = 100;
-
-    this.elements = {
-      health: document.getElementById("healthBar"),
-      stamina: document.getElementById("staminaBar"),
-      prompt: document.getElementById("interactionPrompt"),
-      inventory: document.getElementById("inventorySlots"),
-      objective: document.getElementById("objectiveText")
-    };
-  }
-
-  setHealth(value) {
-    this.health = Math.max(0, Math.min(100, value));
-
-    if (this.elements.health) {
-      this.elements.health.style.width =
-        `${this.health}%`;
-    }
-  }
-
-  setStamina(value) {
-    this.stamina = Math.max(0, Math.min(100, value));
-
-    if (this.elements.stamina) {
-      this.elements.stamina.style.width =
-        `${this.stamina}%`;
-    }
-  }
-
-  showPrompt(message) {
-    if (!this.elements.prompt) return;
-
-    this.elements.prompt.textContent = message;
-    this.elements.prompt.style.display = message
-      ? "block"
-      : "none";
-  }
-
-  hidePrompt() {
-    this.showPrompt("");
-  }
-
-  setObjective(message) {
-    if (this.elements.objective) {
-      this.elements.objective.textContent = message;
-    }
-  }
-
-  renderInventory(items = []) {
-    const container = this.elements.inventory;
-
-    if (!container) return;
-
-    container.replaceChildren();
-
-    items.forEach((item, index) => {
-      const slot = document.createElement("div");
-
-      slot.className = "inventory-slot";
-      slot.textContent = item.name;
-      slot.dataset.index = String(index);
-      slot.title = item.description || item.name;
-
-      container.appendChild(slot);
-    });
-  }
-
-  bindInventory(inventory) {
-    return inventory.subscribe(items => {
-      this.renderInventory(items);
-    });
-  }
-
-  bindMobileControls(player, callbacks = {}) {
-    const joystick = document.getElementById("mobileJoystick");
-    const stick = document.getElementById("joystickStick");
-    const lookArea = document.getElementById("gameContainer");
-
-    if (!joystick || !stick || !lookArea) {
-      return () => {};
+    constructor() {
+        this.healthBar = document.getElementById("healthBar");
+        this.staminaBar = document.getElementById("staminaBar");
+        this.inventorySlots = document.getElementById("inventorySlots");
+        this.objectiveText = document.getElementById("objectiveText");
+        this.interactionMessage = document.getElementById("interactionMessage");
     }
 
-    const keys = player.keys;
-    let joystickPointer = null;
-    let lookPointer = null;
-    let previousLookX = 0;
-    let previousLookY = 0;
+    setHealth(value) {
+        if (this.healthBar) {
+            this.healthBar.style.width = `${Math.max(0, Math.min(100, value))}%`;
+        }
+    }
 
-    const setMovement = (dx, dy) => {
-      const threshold = 12;
+    setStamina(value) {
+        if (this.staminaBar) {
+            this.staminaBar.style.width = `${Math.max(0, Math.min(100, value))}%`;
+        }
+    }
 
-      keys["KeyW"] = dy < -threshold;
-      keys["KeyS"] = dy > threshold;
-      keys["KeyA"] = dx < -threshold;
-      keys["KeyD"] = dx > threshold;
+    setObjective(text) {
+        if (this.objectiveText) this.objectiveText.textContent = text;
+    }
 
-      const max = 35;
-      stick.style.transform =
-        `translate(${Math.max(-max, Math.min(max, dx))}px, ${Math.max(-max, Math.min(max, dy))}px)`;
-    };
+    showPrompt(text) {
+        if (!this.interactionMessage) return;
+        this.interactionMessage.textContent = text;
+        this.interactionMessage.classList.remove("hidden");
+    }
 
-    const onJoystickDown = event => {
-      event.preventDefault();
-      joystickPointer = event.pointerId;
-      joystick.setPointerCapture(event.pointerId);
-      updateJoystick(event);
-    };
+    hidePrompt() {
+        this.interactionMessage?.classList.add("hidden");
+    }
 
-    const updateJoystick = event => {
-      const rect = joystick.getBoundingClientRect();
+    renderInventory(items = []) {
+        if (!this.inventorySlots) return;
 
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
+        this.inventorySlots.innerHTML = "";
 
-      setMovement(
-        event.clientX - centerX,
-        event.clientY - centerY
-      );
-    };
+        for (let i = 0; i < 4; i++) {
+            const slot = document.createElement("div");
+            slot.className = "inventory-slot";
+            slot.textContent = items[i]?.name ?? i + 1;
+            this.inventorySlots.appendChild(slot);
+        }
+    }
 
-    const onJoystickMove = event => {
-      if (event.pointerId !== joystickPointer) return;
-      updateJoystick(event);
-    };
+    bindInventory(inventory) {
+        return inventory.subscribe(items => this.renderInventory(items));
+    }
 
-    const onJoystickUp = event => {
-      if (event.pointerId !== joystickPointer) return;
+    bindMobileControls(player, interactCallback) {
+        const controls = document.getElementById("mobileControls");
+        if (!controls) return;
 
-      joystickPointer = null;
-      setMovement(0, 0);
-    };
+        const isTouch = window.matchMedia("(pointer: coarse)").matches;
+        if (!isTouch) return;
 
-    const onLookDown = event => {
-      if (event.pointerType === "mouse") return;
-      if (joystick.contains(event.target)) return;
+        controls.classList.remove("hidden");
+        player.mobileControlEnabled = true;
 
-      lookPointer = event.pointerId;
-      previousLookX = event.clientX;
-      previousLookY = event.clientY;
-    };
+        const keyMap = {
+            forward: "KeyW",
+            backward: "KeyS",
+            left: "KeyA",
+            right: "KeyD"
+        };
 
-    const onLookMove = event => {
-      if (event.pointerId !== lookPointer) return;
+        controls.querySelectorAll("[data-control]").forEach(button => {
+            const key = keyMap[button.dataset.control];
+            if (!key) return;
 
-      const dx = event.clientX - previousLookX;
-      const dy = event.clientY - previousLookY;
+            const start = event => {
+                event.preventDefault();
+                player.keys[key] = true;
+            };
 
-      previousLookX = event.clientX;
-      previousLookY = event.clientY;
+            const stop = event => {
+                event.preventDefault();
+                player.keys[key] = false;
+            };
 
-      player.yaw -= dx * player.mouseSensitivity;
-      player.pitch -= dy * player.mouseSensitivity;
+            button.addEventListener("pointerdown", start);
+            button.addEventListener("pointerup", stop);
+            button.addEventListener("pointerleave", stop);
+            button.addEventListener("pointercancel", stop);
+        });
 
-      player.pitch = Math.max(
-        -Math.PI / 2 + 0.05,
-        Math.min(Math.PI / 2 - 0.05, player.pitch)
-      );
-
-      player.updateCamera();
-    };
-
-    const onLookUp = event => {
-      if (event.pointerId === lookPointer) {
-        lookPointer = null;
-      }
-    };
-
-    joystick.addEventListener("pointerdown", onJoystickDown);
-    joystick.addEventListener("pointermove", onJoystickMove);
-    joystick.addEventListener("pointerup", onJoystickUp);
-    joystick.addEventListener("pointercancel", onJoystickUp);
-
-    lookArea.addEventListener("pointerdown", onLookDown);
-    lookArea.addEventListener("pointermove", onLookMove);
-    lookArea.addEventListener("pointerup", onLookUp);
-    lookArea.addEventListener("pointercancel", onLookUp);
-
-    const interactButton = document.getElementById("mobileInteract");
-    const sprintButton = document.getElementById("mobileSprint");
-    const flashlightButton = document.getElementById("mobileFlashlight");
-
-    const onInteract = () => callbacks.onInteract?.();
-
-    const onSprintDown = () => {
-      keys["ShiftLeft"] = true;
-    };
-
-    const onSprintUp = () => {
-      keys["ShiftLeft"] = false;
-    };
-
-    const onFlashlight = () => callbacks.onFlashlight?.();
-
-    interactButton?.addEventListener("click", onInteract);
-    sprintButton?.addEventListener("pointerdown", onSprintDown);
-    sprintButton?.addEventListener("pointerup", onSprintUp);
-    sprintButton?.addEventListener("pointercancel", onSprintUp);
-    sprintButton?.addEventListener("pointerleave", onSprintUp);
-    flashlightButton?.addEventListener("click", onFlashlight);
-
-    return () => {
-      joystick.removeEventListener("pointerdown", onJoystickDown);
-      joystick.removeEventListener("pointermove", onJoystickMove);
-      joystick.removeEventListener("pointerup", onJoystickUp);
-      joystick.removeEventListener("pointercancel", onJoystickUp);
-
-      lookArea.removeEventListener("pointerdown", onLookDown);
-      lookArea.removeEventListener("pointermove", onLookMove);
-      lookArea.removeEventListener("pointerup", onLookUp);
-      lookArea.removeEventListener("pointercancel", onLookUp);
-
-      interactButton?.removeEventListener("click", onInteract);
-      sprintButton?.removeEventListener("pointerdown", onSprintDown);
-      sprintButton?.removeEventListener("pointerup", onSprintUp);
-      sprintButton?.removeEventListener("pointercancel", onSprintUp);
-      sprintButton?.removeEventListener("pointerleave", onSprintUp);
-      flashlightButton?.removeEventListener("click", onFlashlight);
-
-      keys["KeyW"] = false;
-      keys["KeyA"] = false;
-      keys["KeyS"] = false;
-      keys["KeyD"] = false;
-      keys["ShiftLeft"] = false;
-    };
-  }
+        document.getElementById("mobileInteract")
+            ?.addEventListener("click", interactCallback);
+    }
 }
