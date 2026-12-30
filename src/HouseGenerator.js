@@ -49,9 +49,9 @@ export class HouseGenerator {
         this.addBox(0, 2, 12, 24, 4, 0.5);
 
         // Exit doorway opening.
-        this.addBox(-6, 2, -12, 12, 4, 0.5);
-        this.addBox(6, 2, -12, 12, 4, 0.5);
-        this.addBox(0, 3.7, -12, 3, 0.6, 0.5);
+       this.addBox(-6.75, 2, -12, 10.5, 4, 0.5);
+       this.addBox(6.75, 2, -12, 10.5, 4, 0.5);
+       this.addBox(0, 3.7, -12, 3, 0.6, 0.5); 
 
         this.addBox(-5, 2, 0, 0.3, 4, 10);
         this.addBox(5, 2, -2, 0.3, 4, 10);
