@@ -1,0 +1,401 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#080707">
+    <meta name="description" content="Enter the haunted house. Find your way out. Survive the nightmare.">
+
+    <title>THE HAUNTED HOUSE | 3D Horror Survival</title>
+
+    <link rel="stylesheet" href="./style.css">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Oswald:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+    <!-- LOADING SCREEN -->
+    <section id="loadingScreen" class="screen loading-screen">
+
+        <div class="loading-content">
+            <div class="loading-symbol">✦</div>
+
+            <h1>THE HAUNTED HOUSE</h1>
+
+            <p>PREPARING YOUR NIGHTMARE...</p>
+
+            <div class="loading-track">
+                <div id="loadingProgress"></div>
+            </div>
+
+            <span id="loadingText">INITIALIZING WORLD 0%</span>
+        </div>
+
+    </section>
+
+
+    <!-- MAIN MENU -->
+    <main id="mainMenu" class="screen main-menu hidden">
+
+        <div class="background-image"></div>
+        <div class="dark-overlay"></div>
+        <div class="fog-layer"></div>
+
+        <header class="top-header">
+
+            <div class="game-logo">
+                <span class="logo-icon">✦</span>
+                <span>HORROR <b>STUDIOS</b></span>
+            </div>
+
+            <div class="version-label">
+                VERSION 1.0
+            </div>
+
+        </header>
+
+
+        <section class="menu-content">
+
+            <div class="subtitle">
+                <span></span>
+                A NIGHTMARE YOU CANNOT ESCAPE
+                <span></span>
+            </div>
+
+            <h1 class="main-title">
+                THE<br>
+                <span>HAUNTED</span><br>
+                HOUSE
+            </h1>
+
+            <p class="menu-description">
+                The house is silent. Something is watching.
+                Find the keys, solve the mysteries and escape
+                before the nightmare finds you.
+            </p>
+
+
+            <div class="menu-buttons">
+
+                <button id="playButton" class="menu-button primary">
+                    <span class="button-icon">▶</span>
+                    NEW GAME
+                </button>
+
+                <button id="continueButton" class="menu-button secondary">
+                    <span class="button-icon">↻</span>
+                    CONTINUE
+                </button>
+
+                <button id="settingsButton" class="menu-button secondary">
+                    <span class="button-icon">⚙</span>
+                    SETTINGS
+                </button>
+
+                <button id="creditsButton" class="menu-button secondary">
+                    <span class="button-icon">✦</span>
+                    CREDITS
+                </button>
+
+            </div>
+
+
+            <div class="difficulty-box">
+
+                <p>SELECT DIFFICULTY</p>
+
+                <div class="difficulty-options">
+
+                    <button class="difficulty active" data-difficulty="easy">
+                        EASY
+                    </button>
+
+                    <button class="difficulty" data-difficulty="normal">
+                        NORMAL
+                    </button>
+
+                    <button class="difficulty" data-difficulty="hard">
+                        HARD
+                    </button>
+
+                    <button class="difficulty" data-difficulty="nightmare">
+                        NIGHTMARE
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <footer class="menu-footer">
+
+            <span>© 2026 HORROR STUDIOS</span>
+
+            <span>YOUR SURVIVAL IS NOT GUARANTEED</span>
+
+            <span>HTML5 • THREE.JS • WEBGL</span>
+
+        </footer>
+
+    </main>
+
+
+    <!-- GAME SCREEN -->
+    <section id="gameScreen" class="screen game-screen hidden">
+
+        <div id="gameContainer"></div>
+
+        <div class="game-vignette"></div>
+
+        <!-- TOP HUD -->
+        <header class="game-hud">
+
+            <div class="hud-brand">
+                <span>✦</span> HAUNTED HOUSE
+            </div>
+
+            <div class="hud-objective">
+                <small>CURRENT OBJECTIVE</small>
+                <p id="objectiveText">Find the first key</p>
+            </div>
+
+            <button id="pauseButton" class="pause-button">
+                Ⅱ
+            </button>
+
+        </header>
+
+
+        <!-- CENTER CROSSHAIR -->
+        <div id="crosshair" class="crosshair">+</div>
+
+
+        <!-- INTERACTION MESSAGE -->
+        <div id="interactionMessage" class="interaction-message hidden">
+            PRESS E TO INTERACT
+        </div>
+
+
+        <!-- BOTTOM HUD -->
+        <footer class="bottom-hud">
+
+            <div class="status-panel">
+
+                <div class="status-item">
+                    <span>♥</span>
+                    <div>
+                        <small>HEALTH</small>
+                        <div class="status-bar">
+                            <div id="healthBar" class="health-fill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="status-item">
+                    <span>▰</span>
+                    <div>
+                        <small>STAMINA</small>
+                        <div class="status-bar">
+                            <div id="staminaBar" class="stamina-fill"></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+
+            <div class="inventory-panel">
+
+                <small>INVENTORY</small>
+
+                <div id="inventorySlots" class="inventory-slots">
+
+                    <div class="inventory-slot">1</div>
+                    <div class="inventory-slot">2</div>
+                    <div class="inventory-slot">3</div>
+                    <div class="inventory-slot">4</div>
+
+                </div>
+
+            </div>
+
+        </footer>
+
+
+        <!-- MOBILE CONTROLS -->
+        <div id="mobileControls" class="mobile-controls hidden">
+
+            <div class="mobile-movement">
+                <button data-control="forward">▲</button>
+                <div>
+                    <button data-control="left">◀</button>
+                    <button data-control="backward">▼</button>
+                    <button data-control="right">▶</button>
+                </div>
+            </div>
+
+            <button id="mobileInteract" class="mobile-action">
+                INTERACT
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- PAUSE MENU -->
+    <section id="pauseScreen" class="screen modal-screen hidden">
+
+        <div class="modal-panel">
+
+            <span class="modal-subtitle">TAKE A BREATH</span>
+
+            <h2>PAUSED</h2>
+
+            <button id="resumeButton" class="menu-button primary">
+                ▶ RESUME GAME
+            </button>
+
+            <button id="restartButton" class="menu-button secondary">
+                ↻ RESTART
+            </button>
+
+            <button id="mainMenuButton" class="menu-button secondary">
+                ⌂ MAIN MENU
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- SETTINGS -->
+    <section id="settingsScreen" class="screen modal-screen hidden">
+
+        <div class="modal-panel settings-panel">
+
+            <span class="modal-subtitle">CUSTOMIZE EXPERIENCE</span>
+
+            <h2>SETTINGS</h2>
+
+            <label>
+                MASTER VOLUME
+                <input id="volumeSlider" type="range" min="0" max="100" value="70">
+            </label>
+
+            <label>
+                MOUSE SENSITIVITY
+                <input id="sensitivitySlider" type="range" min="1" max="100" value="50">
+            </label>
+
+            <label>
+                GRAPHICS QUALITY
+                <select id="graphicsQuality">
+                    <option value="low">LOW</option>
+                    <option value="medium" selected>MEDIUM</option>
+                    <option value="high">HIGH</option>
+                </select>
+            </label>
+
+            <button id="closeSettingsButton" class="menu-button primary">
+                SAVE & BACK
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- CREDITS -->
+    <section id="creditsScreen" class="screen modal-screen hidden">
+
+        <div class="modal-panel">
+
+            <span class="modal-subtitle">THE PEOPLE BEHIND THE NIGHTMARE</span>
+
+            <h2>CREDITS</h2>
+
+            <p>Game Development</p>
+            <strong>HORROR STUDIOS</strong>
+
+            <p>Engine</p>
+            <strong>THREE.JS</strong>
+
+            <p>Technology</p>
+            <strong>HTML • CSS • JAVASCRIPT</strong>
+
+            <button id="closeCreditsButton" class="menu-button primary">
+                BACK
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- GAME OVER -->
+    <section id="gameOverScreen" class="screen modal-screen hidden">
+
+        <div class="modal-panel game-over-panel">
+
+            <span class="modal-subtitle">YOUR NIGHTMARE CONTINUES</span>
+
+            <h2>CAUGHT</h2>
+
+            <p>The house has claimed another visitor.</p>
+
+            <button id="tryAgainButton" class="menu-button primary">
+                TRY AGAIN
+            </button>
+
+            <button id="gameOverMenuButton" class="menu-button secondary">
+                MAIN MENU
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- WIN SCREEN -->
+    <section id="winScreen" class="screen modal-screen hidden">
+
+        <div class="modal-panel win-panel">
+
+            <span class="modal-subtitle">YOU SURVIVED</span>
+
+            <h2>ESCAPED!</h2>
+
+            <p>You found a way out of the haunted house.</p>
+
+            <button id="winMenuButton" class="menu-button primary">
+                MAIN MENU
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- THREE.JS IMPORT -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        }
+    }
+    </script>
+
+    <script type="module" src="./game.js"></script>
+
+</body>
+</html>
