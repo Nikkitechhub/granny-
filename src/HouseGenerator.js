@@ -1,124 +1,76 @@
-
 import * as THREE from "three";
 
 export class HouseGenerator {
-  constructor(scene) {
-    this.scene = scene;
-    this.group = new THREE.Group();
+    constructor(scene, options = {}) {
+        this.scene = scene;
+        this.group = new THREE.Group();
+        this.colliders = [];
+        this.material = new THREE.MeshStandardMaterial({
+            color: 0x39332d,
+            roughness: 0.95
+        });
 
-    this.walls = [];
-    this.doors = [];
-    this.furniture = [];
+        this.scene.add(this.group);
 
-    this.wallMaterial = new THREE.MeshStandardMaterial({
-      color: 0x51483f,
-      roughness: 0.95
-    });
+        if (options.build !== false) {
+            this.buildHouse();
+        }
+    }
 
-    this.floorMaterial = new THREE.MeshStandardMaterial({
-      color: 0x292522,
-      roughness: 1
-    });
+    addBox(x, y, z, width, height, depth, color = null) {
+        const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(width, height, depth),
+            color
+                ? new THREE.MeshStandardMaterial({ color, roughness: 0.9 })
+                : this.material
+        );
 
-    this.buildHouse();
-    this.scene.add(this.group);
-  }
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
 
-  createBox(width, height, depth, material, position) {
-    const mesh = new THREE.Mesh(
-      new THREE.BoxGeometry(width, height, depth),
-      material
-    );
+        this.group.add(mesh);
+        this.colliders.push(mesh);
+        return mesh;
+    }
 
-    mesh.position.set(...position);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    buildHouse() {
+        const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(24, 24),
+            new THREE.MeshStandardMaterial({ color: 0x292521 })
+        );
 
-    this.group.add(mesh);
-    return mesh;
-  }
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        this.group.add(floor);
 
-  addWall(x, y, z, width, height, depth) {
-    const wall = this.createBox(
-      width,
-      height,
-      depth,
-      this.wallMaterial,
-      [x, y, z]
-    );
+        this.addBox(-12, 2, 0, 0.5, 4, 24);
+        this.addBox(12, 2, 0, 0.5, 4, 24);
+        this.addBox(0, 2, 12, 24, 4, 0.5);
 
-    this.walls.push(wall);
-    return wall;
-  }
+        // Exit doorway opening.
+        this.addBox(-6, 2, -12, 12, 4, 0.5);
+        this.addBox(6, 2, -12, 12, 4, 0.5);
+        this.addBox(0, 3.7, -12, 3, 0.6, 0.5);
 
-  buildHouse() {
-    const floor = this.createBox(
-      24, 0.2, 24,
-      this.floorMaterial,
-      [0, -0.1, 0]
-    );
+        this.addBox(-5, 2, 0, 0.3, 4, 10);
+        this.addBox(5, 2, -2, 0.3, 4, 10);
+        this.addBox(0, 2, -4, 10, 4, 0.3);
+    }
 
-    this.addWall(0, 2, -12, 24, 4, 0.4);
-    this.addWall(0, 2, 12, 24, 4, 0.4);
-    this.addWall(-12, 2, 0, 0.4, 4, 24);
-    this.addWall(12, 2, 0, 0.4, 4, 24);
+    addFurniture(x, y, z, width, height, depth, color = 0x493020) {
+        return this.addBox(x, y, z, width, height, depth, color);
+    }
 
-    this.addWall(-5, 2, 0, 0.3, 4, 10);
-    this.addWall(5, 2, -2, 0.3, 4, 10);
-    this.addWall(0, 2, -4, 10, 4, 0.3);
+    addDoor(x, y, z, width = 2.2, height = 4) {
+        return this.addBox(x, y, z, width, height, 0.3, 0x503020);
+    }
 
-    return floor;
-  }
+    getColliders() {
+        return [...this.colliders];
+    }
 
-  addDoor(position, options = {}) {
-    const door = this.createBox(
-      options.width || 1.5,
-      options.height || 2.8,
-      options.depth || 0.15,
-      new THREE.MeshStandardMaterial({
-        color: options.color || 0x493020
-      }),
-      position
-    );
-
-    door.userData.isDoor = true;
-    door.userData.locked = options.locked ?? true;
-
-    this.doors.push(door);
-    return door;
-  }
-
-  addFurniture(position, size, color = 0x342b26) {
-    const furniture = this.createBox(
-      size[0],
-      size[1],
-      size[2],
-      new THREE.MeshStandardMaterial({ color }),
-      position
-    );
-
-    this.furniture.push(furniture);
-    return furniture;
-  }
-
-  getColliders() {
-    return [
-      ...this.walls,
-      ...this.furniture
-    ];
-  }
-
-  destroy() {
-    this.scene.remove(this.group);
-
-    this.group.traverse(object => {
-      object.geometry?.dispose();
-
-      if (Array.isArray(object.material)) {
-        object.material.forEach(material => material.dispose());
-      } else {
-        object.material?.dispose();
-      }
-    });
-  }
+    destroy() {
+        this.scene.remove(this.group);
+    }
 }
